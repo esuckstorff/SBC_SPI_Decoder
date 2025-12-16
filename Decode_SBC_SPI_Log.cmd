@@ -10,23 +10,27 @@
 :: Requirements/Assumptions:
 ::	-) Python 3.9.  This should be in the PATH.
 ::	-) The script should be executed in the directory containing the input file.
-::	-) Output files from Saleae are in a CSV format (comma separated values).  
-::		The desired spi log should first be opened in MS Excel and saved as an .xlsx file with the
-::		name sbc_spi_log.xlsm.  This is the assumed input file.
-::	-) The output will be routed to sbc_spi_log_decoded.txt, in the current working directory.
+::	-) Exported files from Saleae are in a CSV format (comma separated values). 
+::  -) Set SBC_SPI_LOG_FILE to the full pathname of CSV file exported from Saleae. 
+:   -) Set SBC_SPI_LOG_DECODED_FILE to the full pathname of the desired output decoded text file.
 
 :: Set the script file path. 
-::SET SBC_SPI_DECODER="C:\ONE\Projects\BootLoaders\05_Construction\SBC_SPI_Decoder\sbc_spi_decoder.py"
-SET SBC_SPI_DECODER="C:\ONE\Projects\Aries2\06_Test\DebugCanProblem\sbc_spi_decoder.py"
+SET SBC_SPI_DECODER="C:\ONE\GitKraken\SBC_SPI_Decoder\sbc_spi_decoder.py"
 
 :: Set the input file name
-::SET SBC_SPI_LOG_FILE="C:\ONE\Projects\BootLoaders\05_Construction\SBC_SPI_Decoder\test_data\sbc_spi_log.xlsx"
-SET SBC_SPI_LOG_FILE="C:\ONE\Projects\Aries2\06_Test\DebugCanProblem\sbc_spi_log.xlsx"
+::SET SBC_SPI_LOG_FILE="C:\ONE\Projects\Aries2\06_Test\Anduril_Triton_Osc_Problem\sbc_spi_log__TestCase1_withGracefulShutdownThenStartup.csv"
+::SET SBC_SPI_LOG_FILE="C:\ONE\Projects\Aries2\Anduril\Triton_Reset_Debugging\sbc_spi_log.csv"
+SET SBC_SPI_LOG_FILE="C:\ONE\Projects\Aries2\06_Test\Anduril_SBC_WD_Reset\sbc_spi_log__NoDebugJumper__InitVregAndWdServiceFix_20251216.csv"
 
 :: Set the output file name.
-SET SBC_SPI_LOG_DECODED_FILE="C:\ONE\Projects\Aries2\06_Test\DebugCanProblem\sbc_spi_log_decoded.txt"
+SET SBC_SPI_LOG_DECODED_FILE="C:\ONE\Projects\Aries2\06_Test\Anduril_SBC_WD_Reset\sbc_spi_log__NoDebugJumper__InitVregAndWdServiceFix_20251216.txt"
+
+:: Set the python path.
+ SET PYTHON="C:\Users\EdSuckstorff\AppData\Local\Microsoft\WindowsApps\python3.exe"
 
 
 :: Execute the script.
-python %SBC_SPI_DECODER%  %SBC_SPI_LOG_FILE%  > %SBC_SPI_LOG_DECODED_FILE%
+:: %PYTHON%  %SBC_SPI_DECODER%  %SBC_SPI_LOG_FILE%  > %SBC_SPI_LOG_DECODED_FILE%
+::python  %SBC_SPI_DECODER%  %SBC_SPI_LOG_FILE%  > %SBC_SPI_LOG_DECODED_FILE%
+python  %SBC_SPI_DECODER%  %SBC_SPI_LOG_FILE%  %SBC_SPI_LOG_DECODED_FILE%
 
