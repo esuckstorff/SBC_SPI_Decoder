@@ -1,7 +1,7 @@
 # sbc_spi_decoder.py
 #   This file decodes SPI messages from the NXP SBC, captured from the Saleae analyzer.
 
-# Command line arguments:
+# Input:
 #   1   <spi_sbc_log>       (should be a csv file)
 # 
 
@@ -29,7 +29,9 @@
 ################################################################################
 
 import sys
-from openpyxl import load_workbook
+
+import pandas as pd
+
 from datetime import datetime
 
 ################################################################################
@@ -45,15 +47,25 @@ from datetime import datetime
 #                               Regs 6, 17, 18, 
 #                                       40 (decoding not useful)
 #                                       41 (decoding not useful)
+#
+#       1.1.0           Input file and output file are given here in the code.
+#       1.2.0           Input and output file names are passed in argv.
+#                       Use of LDT and AFTER_WAKEUP registers have changed.  Now
+#                       just report the value of register.
+#                       However, LDT3 is used for tracing :)
 #-------------------------------------------------------------------------------
 SBC_SPI_DECODER_NAME    = "SBC SPI Decoder"
-SBC_SPI_DECODER_VER     = "1.0.0"
+SBC_SPI_DECODER_VER     = "1.2.0"
 REG_NAME_LEN = 22
 
 ################################################################################
 #   Global Data
 ################################################################################
+#Ge_CsvInFileName_str = "C:\ONE\GitKraken\SBC_SPI_Decoder\TestData\sbc_spi_log_AppRunWithoutSBCJumperOn.csv"
+#Ge_CsvInFileName_str = "C:\ONE\GitKraken\SBC_SPI_Decoder\TestData\sbc_spi_log_20250709_2.csv"
+#Ge_CsvInFileName_str = "C:\ONE\GitKraken\SBC_SPI_Decoder\sbc_spi_log__NoDebugJumper__ResetEvery49Secs.csv"
 
+#Ge_OutputFile_str = "sbc_spi_log_decoded.txt"
 
 not_imp_yet = [ 0, [], [] ]
 
@@ -306,86 +318,50 @@ RegTab =\
 #...............................................................................
         [ "----LDT_AFTER_RUN_1---", 
                 [ 
-                        5,
-                        [ "B15:08={:8s}", " => spt_reset_test_status={:2s}", ", spt_io_test_status_e={:2s}", 
-                                ", spt_fccu_test_status_e={:2s}", ", spt_status_e={:2s}" ],
-                        [ [8, 16], [8, 10], [10, 12], [12, 14], [14, 16] ]
+                        1,
+                        [ "B15:08={:8s}" ],
+                        [ [8, 16] ]
                 ], 
                 [
-                        5,
-                        [ "B15:08={:8s}", " => spt_reset_test_status={:2s}", ", spt_io_test_status_e={:2s}", 
-                                ", spt_fccu_test_status_e={:2s}", ", spt_status_e={:2s}" ],
-                        [ [8, 16], [8, 10], [10, 12], [12, 14], [14, 16] ]
+                        1,
+                        [ "B15:08={:8s}" ],
+                        [ [8, 16] ]
                 ] ],      # 26
 #...............................................................................
         [ "----LDT_AFTER_RUN_2---", 
                 [
-                        6,
-                        [ "B07:00={:8s}", " => stored_data_avail_b={:1s}", ", vld_app_b={:1s}", ", bat_fail={:1s}",
-                                ", bl_app_reprog_rqst_b={:1s}", ", bl_ecu_reset_rqst_b={:1s}" ],
-                        [ [8, 16], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13] ]
+                        1,
+                        [ "B07:00={:8s}" ],
+                        [ [8, 16] ]
                 ], 
                 [
-                        6,
-                        [ "B07:00={:8s}", " => stored_data_avail_b={:1s}", ", vld_app_b={:1s}", ", bat_fail={:1s}",
-                                ", bl_app_reprog_rqst_b={:1s}", ", bl_ecu_reset_rqst_b={:1s}" ],
-                        [ [8, 16], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13] ]
+                        1,
+                        [ "B07:00={:8s}" ],
+                        [ [8, 16] ]
                 ] ],      # 27
 #...............................................................................
         [ "-----LDT_WAKE_UP_1----", 
                 [
-                        9,
-                        [ "B23:16={:8s}",
-                                " => at_por_io_5_b={:1s}",      ", at_por_io_4_b={:1s}", 
-                                ", at_por_io_3_b={:1s}",        ", at_por_io_2_b={:1s}", 
-                                ", at_por_io_0_b={:1s}",        ", at_por_auto_b={:1s}", 
-                                ", at_por_ldt_b={:1s}",         ", at_por_phy_b={:1s}" ],
-                        [ [8, 16],
-                                [8, 9], [9, 10], 
-                                [10, 11], [11, 12], 
-                                [12, 13], [13, 14], 
-                                [14, 15], [15, 16] ]
+                        1,
+                        [ "B23:16={:8s}" ],
+                        [ [8, 16] ]
                 ], 
                 [
-                        9,
-                        [ "B23:16={:8s}",
-                                " => at_por_io_5_b={:1s}",      ", at_por_io_4_b={:1s}", 
-                                ", at_por_io_3_b={:1s}",        ", at_por_io_2_b={:1s}", 
-                                ", at_por_io_0_b={:1s}",        ", at_por_auto_b={:1s}", 
-                                ", at_por_ldt_b={:1s}",         ", at_por_phy_b={:1s}" ],
-                        [ [8, 16],
-                                [8, 9], [9, 10], 
-                                [10, 11], [11, 12], 
-                                [12, 13], [13, 14], 
-                                [14, 15], [15, 16] ]
+                        1,
+                        [ "B23:16={:8s}" ],
+                        [ [8, 16] ]
                 ] ],      # 28
 #...............................................................................
         [ "-----LDT_WAKE_UP_2----", 
                 [
-                        9,
-                        [ "B15:08={:8s}", 
-                                " => spi_err_actv_b={:1s}", ", lbist_err_actv_b={:1s}", 
-                                ", abist1_err_actv_b={:1s}", ", abist2_fs1b_err_actv_b={:1s}", 
-                                ", abist2_vaux_err_actv_b={:1s}", ", fs1b_short_actv_b={:1s}", 
-                                ", init_1to4_err_actv_b={:1s}", ", init_5to11_err_actv_b={:1s}" ],
-                        [ [8, 16], 
-                                [8, 9], [9, 10], 
-                                [10, 11], [11, 12], 
-                                [12, 13], [13, 14], 
-                                [14, 15], [15, 16] ]
+                        1,
+                        [ "B15:08={:8s}" ],
+                        [ [8, 16] ]
                 ], 
                 [
-                        9,
-                        [ "B15:08={:8s}", 
-                                " => spi_err_actv_b={:1s}", ", lbist_err_actv_b={:1s}", 
-                                ", abist1_err_actv_b={:1s}", ", abist2_fs1b_err_actv_b={:1s}", 
-                                ", abist2_vaux_err_actv_b={:1s}", ", fs1b_short_actv_b={:1s}", 
-                                ", init_1to4_err_actv_b={:1s}", ", init_5to11_err_actv_b={:1s}" ],
-                        [ [8, 16], 
-                                [8, 9], [9, 10], 
-                                [10, 11], [11, 12], 
-                                [12, 13], [13, 14], 
-                                [14, 15], [15, 16] ]
+                        1,
+                        [ "B15:08={:8s}" ],
+                        [ [8, 16] ]
                 ] ],      # 29
 #...............................................................................
         [ "-----LDT_WAKE_UP_3----", 
@@ -614,30 +590,15 @@ RegTab =\
 ################################################################################
 #   Functions
 ################################################################################
-NUM_APP_DBG_MSGS = 10
-AppDbgMsgs = \
+NUM_DBG_MSGS = 6
+DbgMsgs = \
         [
-                "Null App msg",         # 0
-                "IN_APP",               # 1
-                "IN_INIT_MODE",         # 2
-                "IN_STEP",              # 3
-                "SERVICING_SBC_WD",     # 4
-                "SYNCHING_WITH_SBC_WD", # 5
-                "IN_RSM_SOFT_RESET__A", # 6
-                "IN_RSM_SOFT_RESET__B", # 7
-                "IN_RSM_SOFT_RESET__C", # 8
-                "IN_RSM_SOFT_RESET__D"  # 9
-        ]
-
-NUM_BL_DBG_MSGS = 6
-BlDbgMsgs = \
-        [
-                "Null BL msg",          # 0
-                "IN_BL",                # 1
-                "DELAY_ACTV",           # 2
-                "DELAY_NOT_ACTV",       # 3
-                "BRANCHING_TO_APP",     # 4
-                "PERF_BL_INIT"          # 5
+            "NotDefined(0)",
+            "InPeriodic_PeriodsToWaitGt0(1)",
+            "InPeriodic_GoodWdService(2)",
+            "InPeriodic_ServicingWd(3)",
+            "NotYetTimeToServiceWd(4)",
+            "EnteringWatchdogRecovery(5)"
         ]
 
 
@@ -646,26 +607,14 @@ BlDbgMsgs = \
 #---------------------------------------------------------------------------------------
 def decodeSbcDbgMsg( mosi_bstr ):
     out_str = "SBC_DbgMsg: "
-    context_bit = mosi_bstr[9:10]
-    msg_bits = mosi_bstr[10:16]
+#    context_bit = mosi_bstr[9:10]
+    msg_bits = mosi_bstr[9:16]
     msg_int = int( msg_bits, base=2)
 #    out_str = "SBC_DbgMsg: context_bit={:1s}, msg_bits={:6s}, msg_int={:d}".format( context_bit, msg_bits, msg_int )
-
-    if context_bit == '1':
-        # Context is App
-        out_str = out_str + "(App) "
-        if msg_int > NUM_APP_DBG_MSGS:
-                out_str = out_str + "UNDEFINED"
-        else:
-                out_str = out_str + AppDbgMsgs[ msg_int ]
+    if msg_int > NUM_DBG_MSGS:
+            out_str = out_str + "UNDEFINED"
     else:
-        # Context is BL
-        out_str = out_str + " (BL) "
-        if msg_int > NUM_BL_DBG_MSGS:
-                out_str = out_str + "UNDEFINED"
-        else:
-                out_str = out_str + BlDbgMsgs[ msg_int ]
-
+            out_str = out_str + DbgMsgs[ msg_int ]
     return out_str
 
 #---------------------------------------------------------------------------------------
@@ -696,22 +645,7 @@ def decodeWrite( register_num, mosi_bstr ):
 
     # Special handling for LDT_WAKE_UP_3, used for debugging...
     if register_num == 30:
-        # If the most significant bit is 1, it's a debug message.
-        ms_bit = mosi_bstr[8:9]
-#        out_str = "SBC_DbgMsg: ms_bit={:1s}".format( ms_bit )
-
-        if ms_bit == '1':
-                out_str = decodeSbcDbgMsg( mosi_bstr )
-
-
-#        else:
-#                if num_fields == 0:
-#                        out_str = "... write decoding - TBD"
-#                else:
-#                        out_str = "(w): "
-#                        for inx in range(num_fields):
-#                                [ start_inx, end_inx ] = index_list[ inx ]
-#                                out_str = out_str + field_list[inx].format( mosi_bstr[ start_inx : end_inx ] )
+        out_str = decodeSbcDbgMsg( mosi_bstr )
     else:
         if num_fields == 0:
                 out_str = "... write decoding - TBD"
@@ -732,139 +666,168 @@ def regName( register_num ):
 
 
 #---------------------------------------------------------------------------------------
-#  printBigLine()
+#  Fv_PrintBigLine()
 #---------------------------------------------------------------------------------------
-def printBigLine():
-    print( "********************************************************************************" )
+def Fv_PrintBigLine( Le_OutFile_file ):
+    Le_OutFile_file.write( "********************************************************************************\n" )
+#end Fv_PrintBigLine
 
 #---------------------------------------------------------------------------------------
-#  printBigLine()
+#  Fv_PrintTitleBlock()
 #---------------------------------------------------------------------------------------
-def printTitleBlock( file_name, num_rows ):
+def Fv_PrintTitleBlock( Le_OutFile_file, Pe_FileName_str, Pe_NumRows_int ):
         # Print out title bar at startup.
-        now = datetime.now()
+        Le_Now_str = str( datetime.now() )
 
-        printBigLine()
-        print( "*****" )
-        print( "*****  {:s}  (v{:s})".format( SBC_SPI_DECODER_NAME, SBC_SPI_DECODER_VER) )
-        print( "*****" )
-        print( "*****  Date/Time:", now )
-        print( "*****" )
-        print( "*****  Input CSV file:", file_name )
-        print( "*****  Number of rows:", num_rows )
-        print( "*****" )
-        printBigLine()
-        print( "" )
-
+        Fv_PrintBigLine( Le_OutFile_file )
+        Le_OutFile_file.write( "*****\n" )
+        Le_OutFile_file.write( "*****  {:s}  (v{:s})\n".format( SBC_SPI_DECODER_NAME, SBC_SPI_DECODER_VER) )
+        Le_OutFile_file.write( "*****\n" )
+        Le_OutFile_file.write( "*****  Date/Time: {:s}\n".format( Le_Now_str ) )
+        Le_OutFile_file.write( "*****\n" )
+        Le_OutFile_file.write( "*****  Input CSV file: {:s}\n".format( Pe_FileName_str ) )
+        Le_OutFile_file.write( "*****  Number of rows: {:d}\n".format( Pe_NumRows_int ) )
+        Le_OutFile_file.write( "*****\n" )
+        Fv_PrintBigLine( Le_OutFile_file )
+        Le_OutFile_file.write( "\n" )
+# end Fv_PrintTitleBlock()
 
 
 #=======================================================================================
 #   Main processing logic
 #=======================================================================================
 
-csv_file_name = str( sys.argv[1] )
 
 
-# print( "Number of arguments:", len(sys.argv), "arguments." )
-# print( "Argument List:", str(sys.argv) )
+# Print the command line arguments...
+if len(sys.argv) > 1:
+    print("Command line arguments")
+    for i, arg in enumerate( sys.argv[1:]):
+        print(f"   Argument {i+1}: {arg}")
+        if i == 0 :
+            Ge_CsvInFileName_str = arg
+        elif i == 1 :
+            Ge_OutputFile_str = arg
+else:
+     print("Error: No command line arguments provided. ")
 
-#inx = 0
-#for name in sys.argv:
-#    print( "Arg[", inx, "] = ", str( sys.argv[inx]) )
-#    inx = inx + 1
+print( "Ge_CsvInFileName_str = {:s}".format(Ge_CsvInFileName_str))
+print( "Ge_OutputFile_str = {:s}".format(Ge_OutputFile_str))
+
+
 
 
 # Expected columns:
-#  [  1     2     3          4         5     6    ]
+#  [  0     1     2          3         4     5    ]
 #  [ name  type  start_time  duration  mosi  miso ]
-wb = load_workbook(csv_file_name)
-ws = wb.active
-#print( "Number of rows:", ws.max_row+1 )
-#print( "Number of columns:", ws.max_column+1 )
-#print( "Using: \n",
-#        " column 2 (", (ws.cell( row=1, column=2 )).value, ")", "\n",
-#        " column 3 (", (ws.cell( row=1, column=3 )).value , ")", "\n",
-#        " column 5 (", (ws.cell( row=1, column=5 )).value , ")", "\n", 
-#        " column 6 (", (ws.cell( row=1, column=6 )).value , ")"
-#        )
 
-printTitleBlock( csv_file_name, ws.max_row+1 )
+Se_CsvInFile_handle = pd.read_csv(
+        Ge_CsvInFileName_str, 
+        header=0,                     # Row number containing column labels and marking the start of the data.
+        skip_blank_lines=True, 
+        index_col=None, 
+        comment="#"
+        )
+
+Le_OutFile_file = open( Ge_OutputFile_str, "w" )
+
+Se_NumRows_int = Se_CsvInFile_handle.shape[0]
+Se_NumCols_int = Se_CsvInFile_handle.shape[1]
+
+        # Fix a peculiarity of pandas, it misrepresents the number of rows.
+#        if Se_BlkCfgDataNumRows_Cnt > 2:
+#            Se_BlkCfgDataNumRows_Cnt = Se_BlkCfgDataNumRows_Cnt - 1
+
+print("**** Input Application Block Configuration...")
+print( "  Data from ", Ge_CsvInFileName_str )
+print( "  Number of rows:", Se_NumRows_int )
+print( "  Number of columns:", Se_NumCols_int )
+blk_column_names = Se_CsvInFile_handle.columns.values.tolist()
+#blk_row_labels = Se_CsvInFile_handle.index.values.tolist()
+print( blk_column_names)
+#print( blk_row_labels )
+Se_CsvInFile_handle.info()
+
+Fv_PrintTitleBlock( Le_OutFile_file, Ge_CsvInFileName_str, Se_NumRows_int )
 
 
-last_time_f = float(0)
-first_row_b = True
-dt_f = float(0)
+
+Le_LastTime_float = float(0)
+Le_FirstRow_b = True
+Le_dt_float = float(0)
 
 # Print title.
-title = \
+Se_Title_str = \
     "----------------------------------------------------------------------------------------------------------------------------------\n" +\
     "-Row-  --Time--  MOSI  MISO  --dt--  --binary(MOSI)--  --binary(MISO)--  R/W  M/FS  reg  ------RegName---------  ---FieldValues---\n" +\
-    "----------------------------------------------------------------------------------------------------------------------------------"
+    "----------------------------------------------------------------------------------------------------------------------------------\n"
 
 # Print the Title
-print( title )
+Le_OutFile_file.write( Se_Title_str )
 
 # Process the "result" rows in the spreadsheet.
-for row_inx in range( 2, ws.max_row + 1 ):
-    row_type = (ws.cell( row=row_inx, column=2 )).value
-    if row_type == "result" :
-        start_time = (ws.cell( row=row_inx, column=3 )).value
-        start_time_f = float( start_time )
-        if first_row_b:
+for Le_Row_int in range( 0, Se_NumRows_int ):
+#    print( " row ", Le_Row_int )
+    Le_RowType_str = Se_CsvInFile_handle.iat[ Le_Row_int, 1 ]
+#    print( " Le_RowType_str is ", Le_RowType_str)
+    if Le_RowType_str == "result" :
+        Le_StartTime_str = Se_CsvInFile_handle.iat[ Le_Row_int, 2 ]
+        Le_StartTime_float = float( Le_StartTime_str )
+        if Le_FirstRow_b:
             dt_f = 0.0
-            first_row_b = False
+            Le_FirstRow_b = False
         else:
-            dt_f = ( start_time_f - last_time_f ) * 1000000
+            dt_f = ( Le_StartTime_float - Le_LastTime_float ) * 1000000
             
-        last_time_f = start_time_f
+        Le_LastTime_float = Le_StartTime_float
 
 
-        raw_mosi = (ws.cell( row=row_inx, column=5 )).value
-        mosi_str = raw_mosi[2:]
-        mosi_int = int( mosi_str, 16)
-        mosi_bstr = format( mosi_int, '016b')
+        Le_RawMosi_str = Se_CsvInFile_handle.iat[ Le_Row_int, 4 ]
+        Le_Mosi_str = Le_RawMosi_str[2:]
+        Le_Mosi_int = int( Le_Mosi_str, 16)
+        Le_MosiBin_str = format( Le_Mosi_int, '016b')
 
-        raw_miso = (ws.cell( row=row_inx, column=6 )).value
-        miso_str = raw_miso[2:]
-        miso_int = int( miso_str, 16)
-        miso_bstr = format( miso_int, '016b')
+        Le_RawMiso_str = Se_CsvInFile_handle.iat[ Le_Row_int, 5 ]
+        Le_Miso_str = Le_RawMiso_str[2:]
+        Le_Miso_int = int( Le_Miso_str, 16)
+        Le_MisoBin_str = format( Le_Miso_int, '016b')
 
-        read_write_ind = mosi_bstr[0:1]
+        read_write_ind = Le_MosiBin_str[0:1]
         if read_write_ind == '0':
             read_write_ind = 'R'
         else:
             read_write_ind = 'W'
 
-        main_fs_ind = mosi_bstr[1:2]
+        main_fs_ind = Le_MosiBin_str[1:2]
         if main_fs_ind == '0':
             main_fs_ind = 'M'
         else:
             main_fs_ind = 'FS'
 
-        register_str = mosi_bstr[1:7]
+        register_str = Le_MosiBin_str[1:7]
         
         register_num = int( register_str, 2)
 
         dt_i = int( dt_f )
         output_line = \
-                "{:5d}".format( row_inx ) \
-                + "  {0:8.6f}".format( start_time ) \
-                + "  {0:4s}".format( mosi_str ) \
-                + "  {0:4s}".format( miso_str) \
+                "{:5d}".format( Le_Row_int ) \
+                + "  {0:8.6f}".format( Le_StartTime_float ) \
+                + "  {0:4s}".format( Le_Mosi_str ) \
+                + "  {0:4s}".format( Le_Miso_str) \
                 + "  {0:6d}".format( dt_i ) \
-                + "  {0:16s}".format( mosi_bstr ) \
-                + "  {0:16s}".format( miso_bstr ) \
+                + "  {0:16s}".format( Le_MosiBin_str ) \
+                + "  {0:16s}".format( Le_MisoBin_str ) \
                 + "   {0:2s}".format( read_write_ind ) \
                 + "   {0:3s}".format( main_fs_ind ) \
                 + "  {0:2d}".format( register_num ) \
                 + "   {:19s}".format( regName( register_num ) )
 
         if read_write_ind == 'R':
-            output_line = output_line + "  " + decodeRead( register_num, miso_bstr )
+            output_line = output_line + "  " + decodeRead( register_num, Le_MisoBin_str )
         else:
-            output_line = output_line + "  " + decodeWrite( register_num, mosi_bstr )
+            output_line = output_line + "  " + decodeWrite( register_num, Le_MosiBin_str )
 
-        print( output_line )
+        Le_OutFile_file.write( output_line + "\n" )
 
 """""
         # example of decodeRead() for DIAG_SPI.
